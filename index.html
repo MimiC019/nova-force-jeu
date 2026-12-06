@@ -4795,7 +4795,7 @@ function kitBuild(L,cb){if(!window.THREE||!THREE.GLTFLoader||!L)return cb(null);
  kitBin().then(bin=>{const ld=window.MeshoptDecoder?new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder):new THREE.GLTFLoader();
   ld.parse(bin,'',g=>{try{const root=g.scene;if(!kitOK(L,kitNames(root)))return cb(null);kitDress(root,L);
    const dead=[];root.traverse(o=>{if(o.isMesh&&!o.visible)dead.push(o)});dead.forEach(o=>o.parent&&o.parent.remove(o));
-   const mixer=new THREE.AnimationMixer(root),clips={};g.animations.forEach(a=>clips[a.name]=a);
+   const mixer=new THREE.AnimationMixer(root),clips={};g.animations.forEach(a=>clips[a.name.replace(/^CS_/,'')]=a);
    const mats=[];root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!mats.includes(o.material)){o.material.userData.e0=o.material.emissive.clone();mats.push(o.material)}});
    const K={root,mixer,clips,mats,cur:null,curN:'',busy:0,
     set(n){if(!clips[n]||n===K.curN)return;const a=mixer.clipAction(clips[n]);a.reset();a.enabled=true;a.setEffectiveWeight(1);
@@ -4810,7 +4810,7 @@ function kitAttach(c,L,done,build){if(!c||!c.G||!L)return;c.kitWant=L.k||L.id||1
  (build||kitBuild)(L,K=>{if(!K||c.kitWant!==tok||c.dead)return;const G=c.G,sc0=G.scale.clone(),r0=G.rotation.clone();G.scale.set(1,1,1);G.rotation.set(0,0,0);G.updateMatrixWorld(true);
   const keep=o=>o===(c.parts&&c.parts.aura)||o.isSprite||o.isLight||o.isPoints;let h0=0;const bb=new THREE.Box3();G.children.forEach(o=>{if(!keep(o))bb.expandByObject(o)});h0=bb.isEmpty()?2:bb.max.y-Math.max(0,bb.min.y);
   G.children.slice().forEach(o=>{if(!keep(o))G.remove(o)});
-  const kb=new THREE.Box3().setFromObject(K.root),kh=Math.max(.5,kb.max.y-kb.min.y),f=h0/kh;K.root.scale.multiplyScalar(f);G.add(K.root);
+  const kb=new THREE.Box3().setFromObject(K.root),kh=Math.max(.5,kb.max.y-kb.min.y),f=h0/kh*(L.fit||1);K.root.scale.multiplyScalar(f);G.add(K.root);
   G.scale.copy(sc0);G.rotation.copy(r0);c.kit=K;done&&done(c)})}
 /* ---------- vilains 3D (Blender), zone par zone ---------- */
 var VBASE={Noir:'#16161c',Blanc:'#ffffff',Peau:'#e0ac69',Or:'#ffcf4a',Verre:'#9fe7ff',Rouge:'#e63946',Bleu:'#2a6fdb',Vert:'#5bbf3a',Bois:'#8b5a2b',Orange:'#ff7a1a'};
@@ -4825,9 +4825,14 @@ var VIL3=[
  {z:'Port de nuit',g:'port',id:'pirate',n:'Pirate du port',t:'pirate',hide:['tricorne'],c:{Chemise:'#f3efe4',Echarpe:'#c1121f',Pantalon:'#1d1d2a',Bottes:'#3b2a1a',Peau:'#d9a066',Cheveux:'#141414',Bandana:'#c1121f',Or:'#ffcf4a',Bois:'#5a3a1a',Lame:'#c9ced6'}},
  {z:'Port de nuit',g:'port',id:'corsaire',n:'Corsaire des docks',t:'pirate',hide:['bandana','cacheoeil'],c:{Chemise:'#1f3a6b',Echarpe:'#ffcf4a',Pantalon:'#f3efe4',Bottes:'#16161c',Peau:'#e0ac69',Cheveux:'#6b3e1f',Chapeau:'#16161c',Or:'#ffcf4a',Bois:'#5a3a1a',Lame:'#c9ced6'}},
  {z:'Port de nuit',g:'port',id:'requin',n:'Homme-requin du port',t:'requin',c:{Peau:'#5f7f9c',Ventre:'#e8eef2',Pantalon:'#e07a1a',Noir:'#101018',Blanc:'#ffffff'}},
- {z:'Port de nuit',g:'port',id:'troll',n:'Troll des ponts',t:'troll',s:1.2,c:{Peau:'#7d8f6a',Fourrure:'#6b4a2a',Pantalon:'#4a3a2a',Bois:'#5a3a1a',Blanc:'#efe6cf'}}];
-var VNAME={'Braqueur à cagoule':'braqueur','Perceur de coffres':'perceur','Gangster du casino':'gangster','Homme de main':'main','Gobelin voleur':'gobelin','Brute masquée':'brute','Don Mâchefer':'don','Pirate du port':'pirate','Corsaire des docks':'corsaire','Homme-requin du port':'requin','Troll des ponts':'troll'};
-var VIL3D={centre:{url:'models/vilains-centre.glb',blob:'/_blob/f6a3fa1c0c699f2ba7cb45227b8da5c8',bin:null},port:{url:'models/vilains-port.glb',blob:'/_blob/ba08487cdcbf2f56798a66a8f4898b91',bin:null}};
+ {z:'Port de nuit',g:'port',id:'troll',n:'Troll des ponts',t:'troll',s:1.2,c:{Peau:'#7d8f6a',Fourrure:'#6b4a2a',Pantalon:'#4a3a2a',Bois:'#5a3a1a',Blanc:'#efe6cf'}},
+ {z:'Toits des gratte-ciel',g:'toits',id:'ninja',n:'Ninja des toits',t:'ninja',c:{Tenue:'#16161c',Tabi:'#2b2b33',Bandes:'#6b6f80',Echarpe:'#c1121f',Cagoule:'#16161c',Peau:'#e0ac69',Noir:'#16161c',Or:'#ffcf4a',Lame:'#d9dee6'}},
+ {z:'Toits des gratte-ciel',g:'toits',id:'kage',n:'Ombre du clan Kage',t:'ninja',c:{Tenue:'#2b1a45',Tabi:'#1a1028',Bandes:'#4b2f73',Echarpe:'#7b2cbf',Cagoule:'#2b1a45',Peau:'#c68642',Noir:'#16161c',Or:'#b08aff',Lame:'#c9b8ff'}},
+ {z:'Toits des gratte-ciel',g:'toits',id:'monte',n:"Monte-en-l'air des toits",t:'monte',c:{Tenue:'#2b2f3a',Bottes:'#16161c',Gants:'#16161c',Bonnet:'#3a4458',Corde:'#c9a46a',Metal:'#9aa3b0',Poche:'#4a3a2a',Noir:'#16161c',Peau:'#f1c27d',Cheveux:'#6b3e1f',Masque:'#16161c'}},
+ {z:'Toits des gratte-ciel',g:'toits',id:'gargouille',n:'Gargouille de la cathédrale',t:'gargouille',c:{Peau:'#7d8088',Membrane:'#5f626b',Corne:'#4a4d55',Blanc:'#e8e2d0'}},
+ {z:'Toits des gratte-ciel',g:'cs',id:'chauvesouris',n:'Chauve-souris géante',t:'chauvesouris',fit:.6,c:{Fourrure:'#3a2a3a',Membrane:'#5a3a4a',Oeil:'#ff2d2d',Blanc:'#ffffff',Noir:'#16161c'}}];
+var VNAME={'Braqueur à cagoule':'braqueur','Perceur de coffres':'perceur','Gangster du casino':'gangster','Homme de main':'main','Gobelin voleur':'gobelin','Brute masquée':'brute','Don Mâchefer':'don','Pirate du port':'pirate','Corsaire des docks':'corsaire','Homme-requin du port':'requin','Troll des ponts':'troll','Ninja des toits':'ninja','Ombre du clan Kage':'kage',"Monte-en-l'air des toits":'monte','Gargouille de la cathédrale':'gargouille','Chauve-souris géante':'chauvesouris'};
+var VIL3D={centre:{url:'models/vilains-centre.glb',blob:'/_blob/f6a3fa1c0c699f2ba7cb45227b8da5c8',bin:null},port:{url:'models/vilains-port.glb',blob:'/_blob/ba08487cdcbf2f56798a66a8f4898b91',bin:null},toits:{url:'models/vilains-toits.glb',blob:'/_blob/d5f47698d6d1a3f88b8d4bb3faf28cc2',bin:null},cs:{url:'models/vilains-cs.glb',blob:'/_blob/a075d0ef62e64bd582dca89a3cbe4f81',bin:null}};
 function vilBin(k){const V=VIL3D[k||'centre'];if(V.bin)return Promise.resolve(V.bin);const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});return get(V.url).catch(()=>get(V.blob)).then(b=>V.bin=b)}
 function vilBuild(v,cb){if(!window.THREE||!THREE.GLTFLoader||!v)return cb(null);
  vilBin(v.g).then(bin=>{const ld=window.MeshoptDecoder?new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder):new THREE.GLTFLoader();
@@ -4848,7 +4853,7 @@ function vilBuild(v,cb){if(!window.THREE||!THREE.GLTFLoader||!v)return cb(null);
     once(n){if(!clips[n])return;const a=mixer.clipAction(clips[n]);a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=false;a.play();if(K.cur&&K.cur!==a)K.cur.crossFadeTo(a,.12,false);K.cur=a;K.curN=n;K.busy=clips[n].duration*.92}};
    K.set('Repos');mixer.update(Math.random()*2);cb(K)}catch(e){cb(null)}},()=>cb(null))}).catch(()=>cb(null))}
 /* décors 3D des zones de combat (Blender) */
-var ZONE3D={centre:{i:0,url:'models/zone-centre.glb',blob:'/_blob/3baa2722b2c200ad7688d248fc95fb04',scene:null},port:{i:1,url:'models/zone-port.glb',blob:'/_blob/d86ea6ffc19672749c47a50b1a91c6f4',scene:null}};
+var ZONE3D={centre:{i:0,url:'models/zone-centre.glb',blob:'/_blob/3baa2722b2c200ad7688d248fc95fb04',scene:null},port:{i:1,url:'models/zone-port.glb',blob:'/_blob/d86ea6ffc19672749c47a50b1a91c6f4',scene:null},toits:{i:2,url:'models/zone-toits.glb',blob:'/_blob/442100463f5eb3cdce8f20d22fb61a05',scene:null}};
 function zoneLoad(k,done){const z=ZONE3D[k];if(!z||z.scene||z.busy||!window.THREE||!THREE.GLTFLoader)return;z.busy=1;
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
  get(z.url).catch(()=>get(z.blob)).then(bin=>{const ld=window.MeshoptDecoder?new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder):new THREE.GLTFLoader();
@@ -5018,7 +5023,7 @@ const atkEvery=()=>(has('vitesse')?0.6:1)/(1+0.04*TL('frenzy')+synB('spd')+0.05*
 const VT={troll:{skin:'#7d8f6a',sc:1.22,w:'club'},gob:{skin:'#6fae3a',sc:.8,w:'dagger'},orc:{skin:'#5e8c3a',sc:1.08,w:'axe'},skel:{skin:'#e8e2cc',sc:.95,w:'sword'},wolf:{skin:'#6b5a4a',sc:1.1,w:null},golem:{skin:'#8a8270',sc:1.25,w:null},
  dracula:{skin:'#e6e2f0',sc:1.05,w:null,suitSleeves:1},frank:{skin:'#a8b39a',sc:1.25,w:null},meduse:{skin:'#8fcf9f',sc:1,w:'staff',suitSleeves:1},mino:{skin:'#6b4a2f',sc:1.3,w:'bigaxe'},hyde:{skin:'#d8c3a5',sc:1.25,w:null},moriarty:{skin:'#efd9c0',sc:1.05,w:'cane',suitSleeves:1},snow:{skin:'#f4f8ff',sc:1.15,w:null},robot:{skin:'#a9b0bb',sc:1.1,w:null},ninja:{skin:'#e0ac69',sc:.95,w:'sword'},pirate:{skin:'#d9a066',sc:1.05,w:'sword'},clown:{skin:'#fff1e6',sc:1,w:'club'},alien:{skin:'#7ed957',sc:.95,w:null},zombie:{skin:'#8fae86',sc:1.05,w:null},mad:{skin:'#f1c27d',sc:1,w:'staff',suitSleeves:1},entropie:{skin:'#d9d2ee',sc:1.2,w:'staff',suitSleeves:1},braqueur:{skin:'#1b1b22',sc:1,w:null},requin:{skin:'#5f7f9c',sc:1.05,w:null},gangster:{skin:'#e0ac69',sc:1,w:null,suitSleeves:1},don:{skin:'#efd9c0',sc:1.1,w:'cane',suitSleeves:1}};
 const CRE=[['Braqueur à cagoule','braqueur'],['Perceur de coffres','braqueur'],['Gangster du casino','gangster'],['Homme de main','gangster'],['Troll des égouts','troll'],['Gobelin voleur','gob'],['Orque mercenaire','orc'],['Squelette guerrier','skel'],['Loup-garou','wolf'],['Golem de pierre','golem'],['Gobelin artificier','gob'],['Troll des ponts','troll'],['Orque berserker','orc'],['Squelette archer','skel'],
- ['Robot pillard','robot'],['Drone de combat','robot'],['Ninja des toits','ninja'],['Ombre du clan Kage','ninja'],['Pirate du port','pirate'],['Homme-requin du port','requin'],['Corsaire des docks','pirate'],['Clown farceur','clown'],['Mime menaçant','clown'],['Envahisseur vert','alien'],['Espion martien','alien'],['Zombie du vieux quartier','zombie'],['Goule des égouts','zombie'],['Savant fou','mad'],['Chimiste toxique','mad'],['Brute masquée','orc']];
+ ['Robot pillard','robot'],['Drone de combat','robot'],['Ninja des toits','ninja'],['Ombre du clan Kage','ninja'],['Pirate du port','pirate'],['Homme-requin du port','requin'],['Corsaire des docks','pirate'],['Clown farceur','clown'],['Mime menaçant','clown'],['Envahisseur vert','alien'],['Espion martien','alien'],['Zombie du vieux quartier','zombie'],['Goule des égouts','zombie'],['Savant fou','mad'],['Chimiste toxique','mad'],['Brute masquée','orc'],["Monte-en-l'air des toits",'braqueur'],['Gargouille de la cathédrale','golem'],['Chauve-souris géante','gob']];
 const XCRE=[['Lutin farceur','gob'],['Troll des neiges','troll'],['Orque en pull de Noël','orc'],['Squelette de glace','skel'],['Renne enragé','wolf'],['Bonhomme de neige maléfique','snow']];
 const isGal=()=>{try{if(localStorage.getItem('gal-test'))return true}catch(e){}const d=new Date();return d.getMonth()===0&&d.getDate()>=7};
 const GCRE=[['Roi des Gobelins','gob'],['Roi Troll','troll'],['Orque couronné','orc'],['Squelette royal','skel'],['Loup-roi','wolf']];
@@ -5078,7 +5083,7 @@ const typeOf=n=>{if(n==='Docteur Entropie')return'entropie';{const y=S2L.find(a=
 const BAD=CRE.map(a=>a[0]);
 const ZBL=[['Don Mâchefer','don']];
 /* vilains par zone de combat (7 sur 10 viennent de la zone) ; complétés au fur et à mesure de la modélisation 3D */
-const ZV=[['Braqueur à cagoule','Perceur de coffres','Gangster du casino','Homme de main','Gobelin voleur','Brute masquée'],['Pirate du port','Corsaire des docks','Homme-requin du port','Troll des ponts'],['Ninja des toits','Ombre du clan Kage'],['Loup-garou'],['Troll des égouts','Goule des égouts'],['Golem de pierre','Orque mercenaire','Orque berserker','Gobelin artificier','Robot pillard'],['Drone de combat'],['Savant fou','Chimiste toxique','Envahisseur vert','Espion martien'],['Squelette guerrier','Squelette archer','Zombie du vieux quartier'],['Clown farceur','Mime menaçant'],null];
+const ZV=[['Braqueur à cagoule','Perceur de coffres','Gangster du casino','Homme de main','Gobelin voleur','Brute masquée'],['Pirate du port','Corsaire des docks','Homme-requin du port','Troll des ponts'],['Ninja des toits','Ombre du clan Kage',"Monte-en-l'air des toits",'Gargouille de la cathédrale','Chauve-souris géante'],['Loup-garou'],['Troll des égouts','Goule des égouts'],['Golem de pierre','Orque mercenaire','Orque berserker','Gobelin artificier','Robot pillard'],['Drone de combat'],['Savant fou','Chimiste toxique','Envahisseur vert','Espion martien'],['Squelette guerrier','Squelette archer','Zombie du vieux quartier'],['Clown farceur','Mime menaçant'],null];
 const ZB={0:'Don Mâchefer'};
 const zoneFoe=()=>{const L=ZV[(S.zone||0)%ZV.length];return L&&L.length&&Math.random()<.7?L[Math.floor(Math.random()*L.length)]:BAD[Math.floor(Math.random()*BAD.length)]};
 const BOSS=BOSSL.map(a=>a[0]);
@@ -6017,6 +6022,7 @@ const R={};window.__nfR=R;
   for(const x of[-3,3,-12,12])cyl(.2,.25,.6,std(0x1d1a26,{metalness:.6}),x,.3,-6.4)}
   return{lights:[[-6,4,-1,0xbfe0ff,1.4],[6,4,-1,0xbfe0ff,1.4],[0,3,-6,0xff7a1a,.8]],tick:(t)=>{if(boat3){boat3.position.y=boat3.userData.y0+Math.sin(t*1.3)*.06;boat3.rotation.x=Math.sin(t*1.1)*.025}beam.rotation.y=t*.8;w.position.y=-.4+Math.sin(t)*.05;boats.forEach(c=>{c.position.y=-.2+Math.sin(t+c.position.x)*.15})}}}},
  {n:'Toits des gratte-ciel',fog:0x2a1d48,sky:0xffd0e0,b(){
+  if(typeof ZONE3D!=='undefined'&&ZONE3D.toits.scene){Z.add(ZONE3D.toits.scene.clone(true));return{lights:[[0,3,0,0xffe0f0,1],[6,3,-10,0xffd166,1.2],[-8,2,-6,0xff8fb3,.8]]}}
   const g=ground(std(0xffffff,{map:concT,roughness:.9}),40,20,-2);
   const hp=add(new T.CircleGeometry(3.2,40),new T.MeshStandardMaterial({map:cvs(256,256,(c,w)=>{c.fillStyle='#3a3a46';c.fillRect(0,0,w,w);c.strokeStyle='#ffd166';c.lineWidth=12;c.beginPath();c.arc(w/2,w/2,w/2-14,0,7);c.stroke();c.fillStyle='#ffd166';c.font='bold 150px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('H',w/2,w/2+8)}),roughness:.7}),0,.01,.5,{noShadow:1});hp.rotation.x=-Math.PI/2;
   for(const sx of[-1,1])box(.4,1,20,std(0x4a4656),sx*20,.5,-2);box(40,1,.4,std(0x4a4656),0,.5,-12);
