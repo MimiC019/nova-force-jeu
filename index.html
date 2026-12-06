@@ -4632,30 +4632,31 @@ function splash(){const has=!!S.power,sp=document.createElement('div');sp.id='sp
  $('spSave').onclick=()=>saveModal()}
 
 /* ---------- héros 3D en kit (modèle Blender, squelette animé, pièces interchangeables) ---------- */
-const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/e946852c25322ec47f53563799f0f978',bin:null};
+const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/073cb49fe53d633ea6f73bc935e91c86',bin:null};
 function kitBin(){if(!KIT3D.bin){const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});KIT3D.bin=get(KIT3D.url).catch(()=>get(KIT3D.blob))}return KIT3D.bin}
 function kitMask(L){const MQ=L.eq&&L.eq.masque;return MQ?(MQ.f===1?'full':MQ.f===2?'band':'eye'):(L.mask||'eye')}
 // pièces déjà modélisées : le reste viendra au fur et à mesure (sinon on garde le dessin 2D)
-function kitOK(L){return (L.g||'m')==='m'&&['short','bald'].includes(L.hair||'spiky')&&(L.helm==null||L.helm==='phones')&&['full','none'].includes(kitMask(L))&&!L.beard&&!L.skirt&&!L.cape&&!L.bag&&!(L.eq&&L.eq.cape)}
+function kitOK(L,have){const hs=L.hair||'spiky',mk=kitMask(L);return (L.g||'m')==='m'&&(hs==='bald'||have.has('k_cheveux_'+hs))&&(L.helm==null||have.has('k_coiffe_'+L.helm))&&(mk==='none'||have.has('k_masque_'+mk))&&!L.beard&&!L.skirt&&!L.cape&&!L.bag&&!(L.eq&&L.eq.cape)}
+function kitNames(root){const s=new Set();root.traverse(o=>{let n=o.name||'';if(/^k_/.test(n))s.add(n.replace(/\.\d+$/,''))});return s}
 function kitDress(root,L){const pw=L.pw,q=L.eq||{},mk=kitMask(L),C=(c,it)=>({c,it});
  const R={Costume:C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),Masque:q.masque?C(q.masque.c,q.masque):C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),
   Gants:q.gants?C(q.gants.c,q.gants):C(L.c2||'#f3efe4'),Bottes:q.bottes?C(q.bottes.c,q.bottes):C(L.c2||'#f3efe4'),Accent:C(L.c2||'#f3efe4'),Embleme:C(L.c2||'#ffcf4a'),
   Ceinture:C('#ffcf4a'),Peau:C(SKINC[L.sk!=null?L.sk:0]),Cheveux:C(L.hc||'#141414'),Noir:C('#16161c'),Blanc:C('#ffffff')};
- const show={k_cheveux_short:L.hair==='short',k_masque_full:mk==='full',k_masque_yeux:mk==='full',k_visage:mk!=='full',k_yeux:mk!=='full',
+ const show={k_masque_full:mk==='full',k_masque_yeux:mk==='full',k_visage:mk!=='full',k_yeux:mk!=='full',
   k_coiffe_phones:L.helm==='phones',k_coiffe_phones2:L.helm==='phones',k_embleme_lumiere:pw==='lumiere',k_chaussures:false};
  const gd=new Uint8Array([95,175,255]),gm=new THREE.DataTexture(gd,3,1,THREE.LuminanceFormat);gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
  const olM=(w,sk)=>{const m=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.BackSide,skinning:sk});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*'+w.toFixed(4)+';')};return m};
  const add=[];
- root.traverse(o=>{if(!o.isMesh)return;let n=o.name;for(let p=o;p&&!/^k_/.test(n);p=p.parent)n=p.name||'';const vis=show[n.replace(/\.\d+$/,'')];if(vis===false){o.visible=false;return}
+ root.traverse(o=>{if(!o.isMesh)return;let n=o.name;for(let p=o;p&&!/^k_/.test(n);p=p.parent)n=p.name||'';n=n.replace(/\.\d+$/,'');let vis=show[n];if(n.startsWith('k_cheveux_'))vis=n==='k_cheveux_'+L.hair;if(vis===false){o.visible=false;return}
   const role=(o.material&&o.material.name||'').replace(/^R_/,'').replace(/\.\d+$/,''),r=R[role]||C('#cccccc'),sk=!!o.isSkinnedMesh,it=r.it,hx=new THREE.Color(r.c).convertSRGBToLinear();o.frustumCulled=false;
   o.material=new THREE.MeshToonMaterial(Object.assign({color:hx,gradientMap:gm,skinning:sk},it&&it.r>=3?{emissive:hx,emissiveIntensity:it.r>=4?.35:.18}:{}));
   const big=/corps|tete|masque_full/.test(n),om=olM(big?.008:.0045,sk);let e;if(sk){e=new THREE.SkinnedMesh(o.geometry,om);e.bind(o.skeleton,o.bindMatrix)}else e=new THREE.Mesh(o.geometry,om);e.frustumCulled=false;add.push([o,e])});
  add.forEach(([o,e])=>{if(o.isSkinnedMesh){o.parent.add(e);e.position.copy(o.position);e.quaternion.copy(o.quaternion);e.scale.copy(o.scale)}else o.add(e)});
  const b=L.b||1;root.scale.set(b,1,(1+b)/2)}
 /* ---------- écran de démarrage : le héros en 3D, habillé selon sa configuration ---------- */
-function splash3D(box,L){if(!box||!L||!window.THREE||!THREE.GLTFLoader||!kitOK(L))return;
+function splash3D(box,L){if(!box||!L||!window.THREE||!THREE.GLTFLoader)return;
  kitBin().then(bin=>new THREE.GLTFLoader().parse(bin,'',g=>{
-  if(!document.body.contains(box))return;const root=g.scene;kitDress(root,L);
+  if(!document.body.contains(box))return;const root=g.scene;if(!kitOK(L,kitNames(root)))return;kitDress(root,L);
   box.classList.add('s3d');box.innerHTML='';
   const w=box.clientWidth||210,hh=box.clientHeight||280,R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,hh);R.outputEncoding=THREE.sRGBEncoding;box.appendChild(R.domElement);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/hh,.05,20);cam.position.set(0,1.0,4.3);cam.lookAt(0,.92,0);
