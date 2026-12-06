@@ -383,7 +383,7 @@ nav.tabs button:disabled{opacity:.4;cursor:not-allowed}
 #splash .spin{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(420px,100%);text-align:center}
 #splash .logo{width:min(380px,92vw);height:auto;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.35))}
 #splash .spsub{margin:-6px 0 0;font:400 24px Bangers,Impact,sans-serif;letter-spacing:1px;color:#ffd23f;text-shadow:2px 2px 0 #16161c,-1px -1px 0 #16161c,1px -1px 0 #16161c,-1px 1px 0 #16161c}
-#splash .sphero{width:120px;height:140px}#splash .sphero svg{width:100%;height:100%}
+#splash .sphero{width:120px;height:140px}#splash .sphero.s3d{width:210px;height:280px;margin:-30px auto -10px}.sphero canvas{width:100%!important;height:100%!important;display:block}#splash .sphero svg{width:100%;height:100%}
 #splash .spinfo{margin:0 0 6px;font-weight:800;background:#16161c;color:#fff;border-radius:999px;padding:4px 14px;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
 #splash .spgo{font:400 30px Bangers,Impact,sans-serif;letter-spacing:1px;padding:10px 38px;background:#e63946;color:#fff}
 #splash .spsave{background:rgba(255,255,255,.92);color:#16161c}
@@ -4624,12 +4624,39 @@ function cityAnims(d,s,host){if(!host)return;const G=new T.Group();s.add(G);cons
 function splash(){const has=!!S.power,sp=document.createElement('div');sp.id='splash';
  const hero=has?figure(POW[S.power].c,0,lookEq({name:S.name,power:S.power},'me')):'';
  sp.innerHTML=`<div class="sprays"></div><div class="spdots"></div>${isXmas()?'<div class="snowf"></div>':''}<div class="spin">${logoSVG()}
-  ${has?`<div class="sphero">${hero}</div><p class="spinfo">${esc(S.name)} · Niv. ${S.lvl} · Vague ${S.wave} · ${S.heroes.length} héros</p>`:'<p class="spinfo">Une ville à protéger. Un pouvoir à découvrir.</p>'}
+  ${has?`<div class="sphero" id="spHero">${hero}</div><p class="spinfo">${esc(S.name)} · Niv. ${S.lvl} · Vague ${S.wave} · ${S.heroes.length} héros</p>`:'<p class="spinfo">Une ville à protéger. Un pouvoir à découvrir.</p>'}
   <button class="btn spgo" id="spGo">▶ ${has?'Jouer':'Nouvelle partie'}</button>
   <button class="btn ghost spsave" id="spSave">💾 Sauvegarde</button></div>`;
- document.body.appendChild(sp);
+ document.body.appendChild(sp);if(has&&S.power==='lumiere')splash3D($('spHero'));
  $('spGo').onclick=()=>{AU.unlock();sfx('win');sp.classList.add('out');setTimeout(()=>{sp.remove();if(!S.power)startScreen()},520)};
  $('spSave').onclick=()=>saveModal()}
+
+/* ---------- écran de démarrage : héros en 3D (modèle Blender, squelette animé) ---------- */
+function splash3D(box){if(!box||!window.THREE||!THREE.GLTFLoader)return;
+ const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});
+ get('models/heros-lumiere.glb').catch(()=>get('/_blob/f03aec0a40e17b6abd903a6b619ac263')).then(bin=>new THREE.GLTFLoader().parse(bin,'',g=>{
+  if(!document.body.contains(box))return;
+  const COL={Costume:'#f0d47b',GantsBottes:'#ff6b2c',Cheveux:'#141414',Noir:'#16161c',Blanc:'#ffffff',Ceinture:'#c4552b',Peau:'#f1c27d'};
+  const gd=new Uint8Array([95,175,255]),gm=new THREE.DataTexture(gd,3,1,THREE.LuminanceFormat);gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
+  const olM=(w,sk)=>{const m=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.BackSide,skinning:sk});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*'+w.toFixed(4)+';')};return m};
+  const root=g.scene,add=[];
+  root.traverse(o=>{if(!o.isMesh)return;const nm=(o.material&&o.material.name||'').replace(/\.\d+$/,''),sk=!!o.isSkinnedMesh;o.frustumCulled=false;
+   o.material=new THREE.MeshToonMaterial({color:new THREE.Color(COL[nm]||'#cccccc').convertSRGBToLinear(),gradientMap:gm,skinning:sk});
+   const big=/Costume/.test(nm),om=olM(big?.008:.0045,sk);let e;if(sk){e=new THREE.SkinnedMesh(o.geometry,om);e.bind(o.skeleton,o.bindMatrix)}else e=new THREE.Mesh(o.geometry,om);e.frustumCulled=false;add.push([o,e])});
+  add.forEach(([o,e])=>{if(o.isSkinnedMesh){o.parent.add(e);e.position.copy(o.position);e.quaternion.copy(o.quaternion);e.scale.copy(o.scale)}else o.add(e)});
+  box.classList.add('s3d');box.innerHTML='';
+  const w=box.clientWidth||200,hh=box.clientHeight||270,R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,hh);R.outputEncoding=THREE.sRGBEncoding;box.appendChild(R.domElement);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/hh,.05,20);cam.position.set(0,1.0,4.3);cam.lookAt(0,.92,0);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xb07a30,.6));const L=new THREE.DirectionalLight(0xffffff,.9);L.position.set(2,4,3);sc.add(L);sc.add(root);
+  const mix=new THREE.AnimationMixer(root),clips={};g.animations.forEach(c=>clips[c.name]=c);let cur=null;
+  const play=(n,once)=>{if(!clips[n])return;const a=mix.clipAction(clips[n]);a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=!!once;a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.3,false);cur=a};
+  play('Repos');mix.addEventListener('finished',()=>play('Repos'));
+  R.domElement.style.cursor='pointer';R.domElement.setAttribute('aria-label','Ton héros en 3D (touche-le !)');
+  R.domElement.onclick=e=>{e.stopPropagation();play(Math.random()<.5?'Victoire':'Pouvoir',true);try{sfx('lvl')}catch(_){}};
+  const clk=new THREE.Clock();let t=0;
+  (function loop(){if(!document.body.contains(box)){R.dispose();return}requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);t+=dt;mix.update(dt);
+   root.rotation.y=S.lowAnim?.35:.35+Math.sin(t*.5)*.45;R.render(sc,cam)})()
+ })).catch(()=>{})}
 /* ---------- sauvegarde : exporter / importer ---------- */
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 function saveModal(){save();const code=enc(S);if($('splash'))$('splash').style.zIndex=9;
