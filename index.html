@@ -4757,7 +4757,7 @@ function splash(){const has=!!S.power,sp=document.createElement('div');sp.id='sp
  $('spSave').onclick=()=>saveModal()}
 
 /* ---------- héros 3D en kit (modèle Blender, squelette animé, pièces interchangeables) ---------- */
-const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/a53e4d1abc5406b321b230bfe7112dae',bin:null};
+const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/76cbaabadaa9538d5139f0e1e1b64785',bin:null};
 function kitBin(){if(!KIT3D.bin){const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});KIT3D.bin=get(KIT3D.url).catch(()=>get(KIT3D.blob))}return KIT3D.bin}
 function kitMask(L){const MQ=L.eq&&L.eq.masque;return MQ?(MQ.f===1?'full':MQ.f===2?'band':'eye'):(L.mask||'eye')}
 // pièces déjà modélisées : le reste viendra au fur et à mesure (sinon on garde le dessin 2D)
@@ -4771,7 +4771,7 @@ function kitVis(n,L,mk,pk,hair,hre,have){const fem=L.g==='f';
  if(n.startsWith('k_masque_'))return !pk&&(n==='k_masque_'+mk||(n==='k_masque_yeux'&&mk==='full'));
  switch(n){case'k_visage':case'k_yeux':return mk!=='full'&&!pk;case'k_tete':case'k_oreilles':return !pk;case'k_chaussures':return false;
   case'k_cils':return fem&&mk!=='full'&&!pk;case'k_barbe':return !!L.beard&&mk!=='full'&&!pk;case'k_jupe':return !!L.skirt;
-  case'k_cape':case'k_cape_fermoir':return !!L.capeOn;case'k_sac':case'k_sac_sangles':return !!L.bag}
+  case'k_cape':return !!L.capeOn&&!L.bag;case'k_cape_sac':return !!L.capeOn&&!!L.bag;case'k_cape_fermoir':return !!L.capeOn;case'k_sac':case'k_sac_sangles':return !!L.bag}
  return true}
 function kitDress(root,L){const pw=L.pw,q=L.eq||{},mk=kitMask(L),C=(c,it)=>({c,it});
  const R={Costume:C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),Masque:q.masque?C(q.masque.c,q.masque):C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),
