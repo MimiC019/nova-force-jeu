@@ -4632,23 +4632,34 @@ function splash(){const has=!!S.power,sp=document.createElement('div');sp.id='sp
  $('spSave').onclick=()=>saveModal()}
 
 /* ---------- héros 3D en kit (modèle Blender, squelette animé, pièces interchangeables) ---------- */
-const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/6f0642a0bdaa22287ab881f6f7367f32',bin:null};
+const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/84398b578aa6822ccda0a46d0eaa8a8b',bin:null};
 function kitBin(){if(!KIT3D.bin){const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});KIT3D.bin=get(KIT3D.url).catch(()=>get(KIT3D.blob))}return KIT3D.bin}
 function kitMask(L){const MQ=L.eq&&L.eq.masque;return MQ?(MQ.f===1?'full':MQ.f===2?'band':'eye'):(L.mask||'eye')}
 // pièces déjà modélisées : le reste viendra au fur et à mesure (sinon on garde le dessin 2D)
-function kitOK(L,have){const hs=L.hair||'spiky',mk=kitMask(L);return (L.g||'m')==='m'&&(hs==='bald'||have.has('k_cheveux_'+hs))&&(L.helm==null||have.has('k_coiffe_'+L.helm))&&(mk==='none'||have.has('k_masque_'+mk))&&!L.beard&&!L.skirt&&!L.cape&&!L.bag&&!(L.eq&&L.eq.cape)}
+function kitOK(L,have){const hs=L.hair||'spiky',mk=kitMask(L),fem=L.g==='f';return (!fem||have.has('k_corps_f'))&&(hs==='bald'||have.has('k_cheveux_'+hs))&&(L.helm==null||have.has('k_coiffe_'+L.helm))&&(mk==='none'||have.has('k_masque_'+mk))&&(!L.beard||have.has('k_barbe'))&&(!L.skirt||have.has('k_jupe'))&&(L.cape===0||have.has('k_cape'))&&(!L.bag||have.has('k_sac'))&&have.has('k_embleme_'+(L.pw||'lumiere'))}
 function kitNames(root){const s=new Set();root.traverse(o=>{let n=o.name||'';if(/^k_/.test(n))s.add(n.replace(/\.\d+$/,'').replace(/_\d+$/,''))});return s}
+function kitVis(n,L,mk,pk,hair,hre,have){const fem=L.g==='f';
+ if(/_f$/.test(n)){if(!fem)return false;n=n.slice(0,-2)}else if(fem&&have.has(n+'_f'))return false;
+ if(n.startsWith('k_embleme_'))return n==='k_embleme_'+L.pw;
+ if(n.startsWith('k_cheveux_'))return !pk&&n==='k_cheveux_'+hair;
+ if(n.startsWith('k_coiffe_'))return !!(hre&&hre.test(n));
+ if(n.startsWith('k_masque_'))return !pk&&(n==='k_masque_'+mk||(n==='k_masque_yeux'&&mk==='full'));
+ switch(n){case'k_visage':case'k_yeux':return mk!=='full'&&!pk;case'k_tete':case'k_oreilles':return !pk;case'k_chaussures':return false;
+  case'k_cils':return fem&&mk!=='full'&&!pk;case'k_barbe':return !!L.beard&&mk!=='full'&&!pk;case'k_jupe':return !!L.skirt;
+  case'k_cape':case'k_cape_fermoir':return !!L.capeOn;case'k_sac':case'k_sac_sangles':return !!L.bag}
+ return true}
 function kitDress(root,L){const pw=L.pw,q=L.eq||{},mk=kitMask(L),C=(c,it)=>({c,it});
  const R={Costume:C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),Masque:q.masque?C(q.masque.c,q.masque):C(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')),
   Gants:q.gants?C(q.gants.c,q.gants):C(L.c2||'#f3efe4'),Bottes:q.bottes?C(q.bottes.c,q.bottes):C(L.c2||'#f3efe4'),Accent:C(L.c2||'#f3efe4'),Embleme:C(L.c2||'#ffcf4a'),
   Ceinture:C('#ffcf4a'),Peau:C(SKINC[L.sk!=null?L.sk:0]),Cheveux:C(L.hc||'#141414'),Noir:C('#16161c'),Blanc:C('#ffffff'),
-  Or:C('#ffcf4a'),Verre:C('#9fe7ff'),Glace:C('#bfefff'),Corne:C('#efe6cf'),Lune:C('#ffd23f'),Vert:C('#5bbf3a'),Bois:C('#8b5a2b'),Rouge:C('#e63946'),Bleu:C('#2a6fdb'),Rose:C('#ff9ec4'),Orange:C('#ff7a1a')};
+  Or:C('#ffcf4a'),Verre:C('#9fe7ff'),Glace:C('#bfefff'),Corne:C('#efe6cf'),Lune:C('#ffd23f'),Vert:C('#5bbf3a'),Bois:C('#8b5a2b'),Rouge:C('#e63946'),Bleu:C('#2a6fdb'),Rose:C('#ff9ec4'),Orange:C('#ff7a1a'),BleuFonce:C('#1d4fb0'),
+  Cape:q.cape?C(q.cape.c,q.cape):C('#'+new THREE.Color(L.suit||(POW[pw]?POW[pw].c:'#2a6fdb')).multiplyScalar(.62).getHexString()),Fermoir:C(q.cape&&q.cape.a||'#ffcf4a')};
  const hl=L.helm,KCOV=['helmet','hardhat','hood','diver','dome','pumpkin'],KTALL=['afro','spiky','mohawk','flame','leaf','crystal','bun'],hair=(KCOV.includes(hl)&&KTALL.includes(L.hair))?'short':L.hair,pk=hl==='pumpkin',hre=hl?new RegExp('^k_coiffe_'+hl+'(\\d|$)'):null;
- const show={k_visage:mk!=='full'&&!pk,k_yeux:mk!=='full'&&!pk,k_tete:!pk,k_oreilles:!pk,k_embleme_lumiere:pw==='lumiere',k_chaussures:false};
+ const have=kitNames(root),LV=Object.assign({},L,{pw,capeOn:L.cape!==0||!!q.cape});
  const gd=new Uint8Array([95,175,255]),gm=new THREE.DataTexture(gd,3,1,THREE.LuminanceFormat);gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
  const olM=(w,sk)=>{const m=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.BackSide,skinning:sk});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*'+w.toFixed(4)+';')};return m};
  const add=[];
- root.traverse(o=>{if(!o.isMesh)return;let n=o.name;for(let p=o;p;p=p.parent)if(/^k_/.test(p.name||''))n=p.name;n=n.replace(/\.\d+$/,'').replace(/_\d+$/,'');let vis=show[n];if(n.startsWith('k_cheveux_'))vis=!pk&&n==='k_cheveux_'+hair;if(n.startsWith('k_coiffe_'))vis=!!(hre&&hre.test(n));if(n.startsWith('k_masque_'))vis=!pk&&(n==='k_masque_'+mk||(n==='k_masque_yeux'&&mk==='full'));if(vis===false){o.visible=false;return}
+ root.traverse(o=>{if(!o.isMesh)return;let n=o.name;for(let p=o;p;p=p.parent)if(/^k_/.test(p.name||''))n=p.name;n=n.replace(/\.\d+$/,'').replace(/_\d+$/,'');const vis=kitVis(n,LV,mk,pk,hair,hre,have);if(!vis){o.visible=false;return}
   const role=(o.material&&o.material.name||'').replace(/^R_/,'').replace(/\.\d+$/,''),r=R[role]||C('#cccccc'),sk=!!o.isSkinnedMesh,it=r.it,hx=new THREE.Color(r.c).convertSRGBToLinear();o.frustumCulled=false;
   o.material=new THREE.MeshToonMaterial(Object.assign({color:hx,gradientMap:gm,skinning:sk},it&&it.r>=3?{emissive:hx,emissiveIntensity:it.r>=4?.35:.18}:{},role==='Verre'?{transparent:true,opacity:.35,depthWrite:false}:{},(role==='Lune'||role==='Glace'||(role==='Or'&&hl==='halo'))?{emissive:hx,emissiveIntensity:.45}:{}));
   if(role==='Verre'){return}const big=/corps|tete|masque_full/.test(n),om=olM(big?.008:.0045,sk);let e;if(sk){e=new THREE.SkinnedMesh(o.geometry,om);e.bind(o.skeleton,o.bindMatrix)}else e=new THREE.Mesh(o.geometry,om);e.frustumCulled=false;add.push([o,e])});
