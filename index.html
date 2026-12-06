@@ -4632,7 +4632,7 @@ function splash(){const has=!!S.power,sp=document.createElement('div');sp.id='sp
  $('spSave').onclick=()=>saveModal()}
 
 /* ---------- héros 3D en kit (modèle Blender, squelette animé, pièces interchangeables) ---------- */
-const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/073cb49fe53d633ea6f73bc935e91c86',bin:null};
+const KIT3D={url:'models/heros-kit.glb',blob:'/_blob/88b544ea0a5599ad6e6ade4300b670a8',bin:null};
 function kitBin(){if(!KIT3D.bin){const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});KIT3D.bin=get(KIT3D.url).catch(()=>get(KIT3D.blob))}return KIT3D.bin}
 function kitMask(L){const MQ=L.eq&&L.eq.masque;return MQ?(MQ.f===1?'full':MQ.f===2?'band':'eye'):(L.mask||'eye')}
 // pièces déjà modélisées : le reste viendra au fur et à mesure (sinon on garde le dessin 2D)
