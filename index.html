@@ -3915,7 +3915,7 @@ const CHESTFX=(()=>{const T=window.THREE;
   const beam=new T.Mesh(new T.CylinderGeometry(.5,1,14,28,1,true),new T.MeshBasicMaterial({color:rc,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));beam.position.y=7;sc.add(beam);
   let chest=null,lid=null,hero=null;const CK=Object.keys(CHESTS).find(k=>CHESTS[k]===C)||'b';const bin=Uint8Array.from(atob(window.GLB_CH[CK]),c=>c.charCodeAt(0)).buffer;
   new T.GLTFLoader().parse(bin,'',g=>{chest=g.scene;lid=chest.getObjectByName('Couvercle');chest.traverse(n=>{if(n.isMesh&&n.material&&n.material.metalness>.6){n.material.metalness=.55;n.material.roughness=Math.max(.25,n.material.roughness)}});chest.position.y=6;sc.add(chest)});
-  try{if(typeof R!=='undefined'&&R.makeHero){hero=R.makeHero(P.c,look(h));hero.G.visible=false;sc.add(hero.G)}}catch(e){hero=null}
+  try{if(typeof R!=='undefined'&&R.makeHero){hero=R.makeHero(P.c,look(h));hero.G.visible=false;sc.add(hero.G);kitAttach(hero,look(h),c=>{if(c.kit)c.kit.set(stage>=6?'Victoire':'Repos')})}}catch(e){hero=null}
   // particules
   const N=Math.round(fx.n*1.6),pos=new Float32Array(N*3),col=new Float32Array(N*3),vel=new Float32Array(N*3),life=new Float32Array(N);const cs=fx.c.map(c=>new T.Color(c));
   for(let i=0;i<N;i++){life[i]=-1;pos[i*3+1]=-50;const c=cs[i%cs.length];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
@@ -3939,7 +3939,7 @@ const CHESTFX=(()=>{const T=window.THREE;
   lab(`Coffre ${C.n}`);
   function showHero(){if(stage>=6)return;stage=6;flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');shake=.4;
    if(chest)chest.visible=false;emit(120,.8);big=.6;powL.classList.add('dim');lab('','');txt.classList.remove('in');sfx('win');
-   if(hero){hero.G.visible=true;hero.G.position.set(0,0,0);hero.t0=performance.now()}else figL.classList.add('show')}
+   if(hero){hero.G.visible=true;hero.G.position.set(0,0,0);hero.t0=performance.now();if(hero.kit){hero.kit.set('Victoire');setTimeout(()=>{hero&&hero.kit&&hero.kit.set('Repos')},3200)}}else figL.classList.add('show')}
   function finish(){if(done)return;done=true;showHero();if(hero){hero.G.position.y=.25;hero.G.scale.setScalar(.8);hero.G.rotation.y=0}
    nameL.classList.add('show');ov.querySelector('.cfxskip').hidden=true;if(h.r>=3)boom(h.r===4?'LÉGENDAIRE !':'ÉPIQUE !',R0.c,'50%',1);onEnd(true)}
   ov.querySelector('.cfxskip').onclick=()=>{stage=9;powL.classList.add('on');finish()};
@@ -3961,6 +3961,7 @@ const CHESTFX=(()=>{const T=window.THREE;
    if(hero&&hero.G.visible&&!done){const e=Math.min(1,(now-hero.t0)/1300),k=1-Math.pow(1-e,3);hero.G.position.y=.25+Math.sin(e*Math.PI)*.6;hero.G.scale.setScalar(.12+k*.68);hero.G.rotation.y=(1-k)*Math.PI*4;if(e>=1)finish()}
    if(!hero&&stage>=6&&!done)setTimeout(finish,900);
    if(hero&&done){hero.G.position.y=.25+Math.sin(now/600)*.05;hero.G.rotation.y=Math.sin(now/1400)*.25}
+   if(hero&&hero.kit){hero.kit.mixer.update(dt);if(hero.kit.capeU)hero.kit.capeU.uT.value=now/1000}
    stepP(dt);const cy=stage>=6?1.5:2.4,ly=stage>=6?.75:.9,cz=stage>=6?6.4:6.2;if(shake>0){shake=Math.max(0,shake-dt);cam.position.set((Math.random()-.5)*shake*.6,cy+(Math.random()-.5)*shake*.6,cz)}else cam.position.set(0,cy,cz);cam.lookAt(0,ly,0);rd.render(sc,cam)}
   requestAnimationFrame(loop);
   return{close(){removeEventListener('resize',fit);rd.dispose();if(hero&&hero.G.parent)hero.G.parent.remove(hero.G);ov&&ov.remove();ov=null}}}
