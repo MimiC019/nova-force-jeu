@@ -383,7 +383,7 @@ nav.tabs button:disabled{opacity:.4;cursor:not-allowed}
 #splash .spin{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(420px,100%);text-align:center}
 #splash .logo{width:min(380px,92vw);height:auto;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.35))}
 #splash .spsub{margin:-6px 0 0;font:400 24px Bangers,Impact,sans-serif;letter-spacing:1px;color:#ffd23f;text-shadow:2px 2px 0 #16161c,-1px -1px 0 #16161c,1px -1px 0 #16161c,-1px 1px 0 #16161c}
-#splash .sphero{width:120px;height:140px}#splash .sphero.s3d{width:210px;height:280px;margin:-30px auto -10px}.sphero canvas{width:100%!important;height:100%!important;display:block}#splash .sphero svg{width:100%;height:100%}
+#splash .sphero{width:120px;height:140px}#splash .sphero.s3d{width:250px;height:340px;margin:-48px auto -20px}.sphero canvas{width:100%!important;height:100%!important;display:block}#splash .sphero svg{width:100%;height:100%}
 #splash .spinfo{margin:0 0 6px;font-weight:800;background:#16161c;color:#fff;border-radius:999px;padding:4px 14px;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
 #splash .spgo{font:400 30px Bangers,Impact,sans-serif;letter-spacing:1px;padding:10px 38px;background:#e63946;color:#fff}
 #splash .spsave{background:rgba(255,255,255,.92);color:#16161c}
@@ -4796,7 +4796,7 @@ function splash3D(box,L){if(!box||!L||!window.THREE||!THREE.GLTFLoader)return;
   if(!document.body.contains(box))return;const root=g.scene;if(!kitOK(L,kitNames(root)))return;kitDress(root,L);
   box.classList.add('s3d');box.innerHTML='';
   const w=box.clientWidth||210,hh=box.clientHeight||280,R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,hh);R.outputEncoding=THREE.sRGBEncoding;box.appendChild(R.domElement);
-  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/hh,.05,20);cam.position.set(0,1.0,4.3);cam.lookAt(0,.92,0);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/hh,.05,20);cam.position.set(0,1.05,3.75);cam.lookAt(0,.98,0);
   sc.add(new THREE.HemisphereLight(0xffffff,0xb07a30,.6));const Lt=new THREE.DirectionalLight(0xffffff,.9);Lt.position.set(2,4,3);sc.add(Lt);sc.add(root);
   const mix=new THREE.AnimationMixer(root),clips={};g.animations.forEach(c=>clips[c.name]=c);let cur=null;
   const play=(n,once)=>{if(!clips[n])return;const a=mix.clipAction(clips[n]);a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=!!once;a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.3,false);cur=a};
